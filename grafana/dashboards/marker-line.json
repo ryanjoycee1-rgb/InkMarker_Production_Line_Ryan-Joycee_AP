@@ -1,0 +1,107 @@
+{
+  "id": null,
+  "uid": "ink-marker-production",
+  "title": "Ink Marker Production Line",
+  "tags": ["production", "ink-marker"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Shipped and rejected markers",
+      "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+          "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"markers_shipped\" and r.line == \"A\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> yield(name: \"shipped\")",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "legendFormat": "Shipped"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+          "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"markers_rejected\" and r.line == \"A\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> yield(name: \"rejected\")",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "legendFormat": "Rejected"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Markers inspected",
+      "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+        "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"markers_total\" and r.line == \"A\")\n  |> last()",
+        "rawQuery": true,
+        "resultFormat": "time_series"
+      }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Currently shipped",
+      "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 5 },
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+        "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"markers_shipped\" and r.line == \"A\")\n  |> last()",
+        "rawQuery": true,
+        "resultFormat": "time_series"
+      }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Currently rejected",
+      "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 10 },
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+        "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"markers_rejected\" and r.line == \"A\")\n  |> last()",
+        "rawQuery": true,
+        "resultFormat": "time_series"
+      }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Machine state",
+      "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 15 },
+      "fieldConfig": { "defaults": { "mappings": [], "noValue": "No data" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto" },
+      "targets": [{
+        "refId": "A",
+        "datasource": { "type": "influxdb", "uid": "marker-line-influxdb" },
+        "query": "from(bucket: \"marker_line\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"marker_line\" and r._field == \"state\" and r.line == \"A\")\n  |> last()",
+        "rawQuery": true,
+        "resultFormat": "time_series"
+      }]
+    }
+  ]
+}

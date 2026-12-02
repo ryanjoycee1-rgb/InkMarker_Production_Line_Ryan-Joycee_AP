@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Marker line dashboards
+    orgId: 1
+    folder: Marker Production
+    type: file
+    disableDeletion: true
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
