@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
@@ -17,11 +18,11 @@ COMPONENTS = (
 )
 
 DEFAULT_DEFECT_RATES = {
-    "body": 0.025,
-    "ink_cartridge": 0.025,
-    "tip": 0.025,
-    "cap": 0.025,
-    "assembly": 0.015,
+    "body": 0.05,
+    "ink_cartridge": 0.05,
+    "tip": 0.05,
+    "cap": 0.05,
+    "assembly": 0.03,
 }
 DEFECT_REASONS = {
     "body": "Body cracked or misshapen",
@@ -85,19 +86,18 @@ class ProductionLine:
     ) -> dict | None:
         """Simulate one marker through assembly, inspection, and shipping.
 
-        Return None if Stop interrupts an unfinished marker. Products with one
-        or more detected defects are rejected with explicit reason strings.
-        Passing products go through shipping before their shipped count rises.
+        Return None if Stop is requested before a marker starts. Once a marker
+        starts, finish it through inspection so counters remain consistent.
+        Products with detected defects are rejected with explicit reasons.
         """
+        if stop_event.is_set():
+            return None
         marker = Marker(serial=self.next_serial)
         self.next_serial += 1
 
         for key, label in COMPONENTS:
-            if stop_event.is_set():
-                return None
             emit({"type": "stage", "key": key, "label": label, "marker": marker.serial})
-            if stop_event.wait(step_delay):
-                return None
+            time.sleep(step_delay)
 
             if self._random.random() < self.defect_rates[key]:
                 reason = DEFECT_REASONS[key]
@@ -109,11 +109,8 @@ class ProductionLine:
                     "reason": reason,
                 })
 
-        if stop_event.is_set():
-            return None
         emit({"type": "stage", "key": "inspection", "label": "Final inspection", "marker": marker.serial})
-        if stop_event.wait(step_delay):
-            return None
+        time.sleep(step_delay)
 
         if self._random.random() < self.defect_rates["assembly"]:
             reason = DEFECT_REASONS["assembly"]
@@ -132,9 +129,8 @@ class ProductionLine:
             outcome = "REJECTED"
         else:
             emit({"type": "stage", "key": "shipping", "label": "Pack and ship", "marker": marker.serial})
-            # Finish this operation if Stop is pressed mid-shipment: it is safer
-            # to complete the product's current operation before stopping.
-            stop_event.wait(step_delay)
+            # Finish the active marker before honoring Stop.
+            time.sleep(step_delay)
             self.markers_shipped += 1
             outcome = "SHIPPED"
 
@@ -150,3 +146,4 @@ class ProductionLine:
         }
         emit(result)
         return result
+

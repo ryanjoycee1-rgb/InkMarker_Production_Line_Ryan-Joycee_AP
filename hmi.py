@@ -211,7 +211,7 @@ class MarkerLineHMI(tk.Tk):
             self._stop_event.set()
             self._machine_var.set("STOPPING")
             self._stop_button.configure(state="disabled")
-            self._stage_var.set("Stopping after the current operation...")
+            self._stage_var.set("Finishing the current marker before stopping...")
 
     def _reset(self) -> None:
         if self._running:
