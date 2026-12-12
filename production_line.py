@@ -18,10 +18,10 @@ COMPONENTS = (
 )
 
 DEFAULT_DEFECT_RATES = {
-    "body": 0.05,
-    "ink_cartridge": 0.05,
-    "tip": 0.05,
-    "cap": 0.05,
+    "body": 0.05304200,
+    "ink_cartridge": 0.05304200,
+    "tip": 0.05304200,
+    "cap": 0.05304200,
     "assembly": 0.03,
 }
 DEFECT_REASONS = {

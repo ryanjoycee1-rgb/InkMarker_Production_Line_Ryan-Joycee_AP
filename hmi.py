@@ -68,6 +68,7 @@ class MarkerLineHMI(tk.Tk):
         self._stage_var = tk.StringVar(value="Idle")
         self._database_var = tk.StringVar(value="Not connected")
         self._fault_var = tk.StringVar(value="No active machine fault")
+        self._fault_detail_var = tk.StringVar(value="")
 
         self._build_ui()
         self.protocol("WM_DELETE_WINDOW", self._request_close)
@@ -141,8 +142,14 @@ class MarkerLineHMI(tk.Tk):
         fault_panel.pack(fill="x", padx=20, pady=(0, 10))
         tk.Label(fault_panel, text="MACHINE FAULT", bg="#2b1d24", fg=RED,
                  font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        tk.Label(fault_panel, text="Reason:", bg="#2b1d24", fg=MUTED,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(3, 0))
         tk.Label(fault_panel, textvariable=self._fault_var, bg="#2b1d24", fg=FG,
-                 font=("Segoe UI", 9), wraplength=900, justify="left").pack(anchor="w", pady=(3, 0))
+                 font=("Segoe UI", 9), wraplength=900, justify="left").pack(anchor="w")
+        tk.Label(fault_panel, text="Technical detail:", bg="#2b1d24", fg=MUTED,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(5, 0))
+        tk.Label(fault_panel, textvariable=self._fault_detail_var, bg="#2b1d24", fg=FG,
+                 font=("Segoe UI", 9), wraplength=900, justify="left").pack(anchor="w")
 
         log_panel = tk.Frame(self, bg=PANEL, padx=16, pady=12)
         log_panel.pack(fill="both", expand=True, padx=20, pady=(0, 10))
@@ -198,6 +205,7 @@ class MarkerLineHMI(tk.Tk):
         self._running = True
         self._machine_var.set("RUNNING")
         self._fault_var.set("No active machine fault")
+        self._fault_detail_var.set("")
         self._stage_var.set("Starting...")
         self._stop_button.configure(state="normal")
         self._reset_button.configure(state="disabled")
@@ -225,6 +233,7 @@ class MarkerLineHMI(tk.Tk):
         self._stage_var.set("Idle")
         self._machine_var.set("STOPPED")
         self._fault_var.set("No active machine fault")
+        self._fault_detail_var.set("")
         self._defect_log.delete(*self._defect_log.get_children())
         self._set_active_step(None)
 
@@ -269,7 +278,14 @@ class MarkerLineHMI(tk.Tk):
             self._events.put({"type": EVENT_STOPPED})
         except Exception as exc:
             state = "FAULTED"
-            self._events.put({"type": EVENT_FAULT, "message": str(exc)})
+            self._events.put({
+                "type": EVENT_FAULT,
+                "reason": (
+                    f"An unexpected error occurred during {current_stage.lower()}. "
+                    "The line stopped to prevent further production."
+                ),
+                "details": f"{type(exc).__name__}: {exc}",
+            })
             writer.write_snapshot(self._line.snapshot(state, current_stage, last_defect))
             self._events.put({"type": EVENT_STOPPED, "faulted": True})
         finally:
@@ -318,7 +334,8 @@ class MarkerLineHMI(tk.Tk):
                     self._database_var.set(event["message"])
                 elif kind == EVENT_FAULT:
                     self._machine_var.set("FAULTED")
-                    self._fault_var.set(event["message"])
+                    self._fault_var.set(event["reason"])
+                    self._fault_detail_var.set(event["details"])
                     self._stage_var.set("Fault — press Reset after the line stops")
                     self._set_active_step(None)
                 elif kind == EVENT_STOPPED:
